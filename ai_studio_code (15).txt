@@ -1,0 +1,83 @@
+import React from 'react';
+import type { Group } from '../types';
+import { PERSIAN_MONTHS } from '../constants';
+
+interface PaymentTableProps {
+    group: Group;
+    onUpdateGroup: (group: Group) => void;
+}
+
+const PaymentTable: React.FC<PaymentTableProps> = ({ group, onUpdateGroup }) => {
+    
+    const handlePaymentToggle = (memberId: string, monthIndex: number) => {
+        const updatedPayments = group.payments.map(payment => {
+            if (payment.memberId === memberId && payment.monthIndex === monthIndex) {
+                return { ...payment, paid: !payment.paid };
+            }
+            return payment;
+        });
+        onUpdateGroup({ ...group, payments: updatedPayments });
+    };
+
+    const months = PERSIAN_MONTHS.slice(0, group.members.length);
+    
+    return (
+        <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md">
+            <h2 className="text-xl font-bold mb-4 text-slate-800 dark:text-slate-200">وضعیت پرداخت‌ها</h2>
+            <div className="overflow-x-auto">
+                <table className="w-full min-w-[600px] border-collapse text-center">
+                    <thead>
+                        <tr className="bg-slate-100 dark:bg-slate-700">
+                            <th className="p-3 font-semibold text-right border-b-2 border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-200">عضو</th>
+                            {months.map((month, index) => (
+                                <th key={index} className="p-3 font-semibold border-b-2 border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-200">{month}</th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {group.members.map(member => (
+                            <tr key={member.id} className="border-b border-slate-100 dark:border-slate-700">
+                                <td className="p-3 font-semibold text-right text-slate-700 dark:text-slate-300">{member.name}</td>
+                                {months.map((_, monthIndex) => {
+                                    const payment = group.payments.find(p => p.memberId === member.id && p.monthIndex === monthIndex);
+                                    const isPaid = payment?.paid || false;
+                                    return (
+                                        <td key={monthIndex} className="p-3">
+                                            <button
+                                                onClick={() => handlePaymentToggle(member.id, monthIndex)}
+                                                aria-label={`تغییر وضعیت پرداختِ ${member.name} برای ${months[monthIndex]}`}
+                                                className={`w-10 h-10 rounded-full text-lg font-bold transition-colors ${
+                                                    isPaid 
+                                                    ? 'bg-green-100 dark:bg-green-900/50 text-green-600 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900' 
+                                                    : 'bg-red-100 dark:bg-red-900/50 text-red-500 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900'
+                                                }`}
+                                            >
+                                                {isPaid ? '✓' : '✗'}
+                                            </button>
+                                        </td>
+                                    );
+                                })}
+                            </tr>
+                        ))}
+                    </tbody>
+                    <tfoot>
+                        <tr className="bg-slate-200 dark:bg-slate-700 border-t-2 border-slate-300 dark:border-slate-600">
+                            <th className="p-3 font-bold text-right text-slate-800 dark:text-slate-200">جمع پرداختی</th>
+                            {months.map((_, monthIndex) => {
+                                const paidCount = group.payments.filter(p => p.monthIndex === monthIndex && p.paid).length;
+                                const total = paidCount * group.shareAmount;
+                                return (
+                                    <td key={monthIndex} className="p-3 font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                                        {total.toLocaleString()}
+                                    </td>
+                                );
+                            })}
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    );
+};
+
+export default PaymentTable;

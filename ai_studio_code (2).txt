@@ -1,0 +1,77 @@
+import React, { useState, useMemo } from 'react';
+import { Group } from './types';
+import { useLocalStorage } from './hooks/useLocalStorage';
+import Dashboard from './components/Dashboard';
+import GroupDetail from './components/GroupDetail';
+import Header from './components/Header';
+import CreateGroupModal from './components/CreateGroupModal';
+import AboutModal from './components/AboutModal';
+
+const App: React.FC = () => {
+    const [groups, setGroups] = useLocalStorage<Group[]>('baksak_ma_groups', []);
+    const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+    const [isCreateModalOpen, setCreateModalOpen] = useState(false);
+    const [isAboutModalOpen, setAboutModalOpen] = useState(false);
+
+    const handleAddGroup = (newGroup: Group) => {
+        setGroups(prevGroups => [...prevGroups, newGroup]);
+        setCreateModalOpen(false);
+    };
+
+    const handleUpdateGroup = (updatedGroup: Group) => {
+        setGroups(prevGroups => 
+            prevGroups.map(group => group.id === updatedGroup.id ? updatedGroup : group)
+        );
+    };
+
+    const handleDeleteGroup = (groupId: string) => {
+        setGroups(prevGroups => prevGroups.filter(group => group.id !== groupId));
+        setSelectedGroupId(null);
+    };
+
+    const handleSelectGroup = (groupId: string) => {
+        setSelectedGroupId(groupId);
+    };
+
+    const handleBackToDashboard = () => {
+        setSelectedGroupId(null);
+    };
+
+    const selectedGroup = useMemo(() => {
+        return groups.find(group => group.id === selectedGroupId) || null;
+    }, [groups, selectedGroupId]);
+
+    return (
+        <div className="min-h-screen bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 transition-colors duration-300">
+            <Header onOpenAboutModal={() => setAboutModalOpen(true)} />
+            <main className="p-4 md:p-8 max-w-7xl mx-auto">
+                {selectedGroup ? (
+                    <GroupDetail
+                        group={selectedGroup}
+                        onUpdateGroup={handleUpdateGroup}
+                        onDeleteGroup={handleDeleteGroup}
+                        onBack={handleBackToDashboard}
+                    />
+                ) : (
+                    <Dashboard
+                        groups={groups}
+                        setGroups={setGroups}
+                        onSelectGroup={handleSelectGroup}
+                        onOpenCreateModal={() => setCreateModalOpen(true)}
+                    />
+                )}
+            </main>
+            {isCreateModalOpen && (
+                <CreateGroupModal
+                    onClose={() => setCreateModalOpen(false)}
+                    onAddGroup={handleAddGroup}
+                />
+            )}
+            {isAboutModalOpen && (
+                <AboutModal onClose={() => setAboutModalOpen(false)} />
+            )}
+        </div>
+    );
+};
+
+export default App;

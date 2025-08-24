@@ -1,0 +1,39 @@
+import React from 'react';
+import ThemeSwitcher from './ThemeSwitcher';
+import TodayDate from './TodayDate';
+import { InformationCircleIcon } from './icons/InformationCircleIcon';
+
+interface HeaderProps {
+    onOpenAboutModal: () => void;
+}
+
+const Header: React.FC<HeaderProps> = ({ onOpenAboutModal }) => {
+    return (
+        <header className="bg-white dark:bg-slate-800 shadow-md transition-colors duration-300">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
+                <div className="flex-1 flex justify-start items-center gap-2">
+                    <button
+                        onClick={onOpenAboutModal}
+                        className="w-10 h-10 p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors"
+                        aria-label="درباره برنامه"
+                    >
+                        <InformationCircleIcon />
+                    </button>
+                    <ThemeSwitcher />
+                </div>
+                <div className="flex-1 text-center">
+                    <h1 className="text-3xl font-bold">
+                        <span className="bg-gradient-to-r from-purple-600 to-indigo-500 bg-clip-text text-transparent">
+                           بکسک‌ما
+                        </span>
+                    </h1>
+                </div>
+                <div className="flex-1 flex justify-end">
+                    <TodayDate />
+                </div>
+            </div>
+        </header>
+    );
+};
+
+export default Header;

@@ -1,0 +1,92 @@
+import type { Group } from '../types';
+import { PERSIAN_MONTHS } from '../constants';
+
+export const exportGroupToPDF = (group: Group) => {
+    // @ts-ignore
+    if (typeof window.jspdf === 'undefined' || typeof window.jspdf.jsPDF === 'undefined') {
+        alert('کتابخانه ساخت PDF بارگذاری نشده است. لطفاً از اتصال اینترنت خود اطمینان حاصل کرده و دوباره امتحان کنید.');
+        return;
+    }
+    
+    // @ts-ignore
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    
+    // Use a standard font like Arial which has better unicode support in jsPDF by default.
+    doc.setFont('Arial'); 
+    doc.setR2L(true);
+
+    // --- Title ---
+    doc.setFontSize(22);
+    doc.text(`گزارش گروه: ${group.name}`, 105, 20, { align: 'center' });
+
+    // --- Group Details ---
+    doc.setFontSize(12);
+    doc.text(`مبلغ سهم: ${group.shareAmount.toLocaleString()} ${group.currency}`, 200, 40, { align: 'right' });
+    doc.text(`تعداد اعضا: ${group.members.length} نفر`, 200, 50, { align: 'right' });
+    doc.text(`تاریخ ایجاد: ${new Date(group.createdAt).toLocaleDateString('fa-IR')}`, 200, 60, { align: 'right' });
+
+    // --- Lottery Results Table ---
+    if (group.lotteryRun) {
+        doc.setFontSize(16);
+        doc.text('لیست نوبت‌دهی قرعه‌کشی', 200, 80, { align: 'right' });
+        const lotteryBody = group.members
+            .slice()
+            .sort((a, b) => (a.lotteryNumber || 0) - (b.lotteryNumber || 0))
+            .map(m => [m.name, m.lotteryNumber]);
+
+        // @ts-ignore
+        doc.autoTable({
+            startY: 85,
+            head: [['نام عضو', 'نوبت']],
+            body: lotteryBody,
+            theme: 'grid',
+            headStyles: { halign: 'center', font: 'Arial', fontStyle: 'bold' },
+            bodyStyles: { halign: 'right', font: 'Arial' },
+        });
+    } else {
+         doc.setFontSize(12);
+         doc.setTextColor(150);
+         doc.text('قرعه‌کشی هنوز انجام نشده است.', 200, 80, { align: 'right' });
+    }
+    
+    // --- Payment Table ---
+    doc.addPage();
+    doc.setFontSize(16);
+    doc.text('جدول کامل پرداخت‌ها', 200, 20, { align: 'right' });
+
+    const paymentHead = ['نام عضو', ...PERSIAN_MONTHS.slice(0, group.members.length)];
+    const paymentBody = group.members.map(member => {
+        const memberPayments = PERSIAN_MONTHS.slice(0, group.members.length).map((_, monthIndex) => {
+            const payment = group.payments.find(p => p.memberId === member.id && p.monthIndex === monthIndex);
+            return payment?.paid ? '✓' : '✗';
+        });
+        return [member.name, ...memberPayments];
+    });
+
+    // @ts-ignore
+    doc.autoTable({
+        startY: 25,
+        head: [paymentHead],
+        body: paymentBody,
+        theme: 'grid',
+        headStyles: { halign: 'center', font: 'Arial', fontStyle: 'bold' },
+        bodyStyles: { halign: 'center', font: 'Arial' },
+        didParseCell: (data: any) => {
+            if (data.section === 'body' && data.column.index === 0) {
+                 data.cell.styles.halign = 'right';
+            }
+        }
+    });
+
+    // --- Page Numbering ---
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(10);
+        doc.setTextColor(150);
+        doc.text(`صفحه ${i} از ${pageCount}`, 105, 287, { align: 'center' });
+    }
+
+    doc.save(`baksak-ma-${group.name}.pdf`);
+};

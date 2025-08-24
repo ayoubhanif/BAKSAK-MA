@@ -1,0 +1,54 @@
+import React from 'react';
+import type { Group } from '../types';
+import { shuffleArray } from '../services/utils';
+
+interface LotterySectionProps {
+    group: Group;
+    onUpdateGroup: (group: Group) => void;
+}
+
+const LotterySection: React.FC<LotterySectionProps> = ({ group, onUpdateGroup }) => {
+    
+    const runLottery = () => {
+        const shuffledMembers = shuffleArray(group.members);
+        const updatedMembers = shuffledMembers.map((member, index) => ({
+            ...member,
+            lotteryNumber: index + 1
+        }));
+        
+        const updatedGroup = { ...group, members: updatedMembers, lotteryRun: true };
+        onUpdateGroup(updatedGroup);
+    };
+
+    const sortedMembers = group.lotteryRun 
+        ? [...group.members].sort((a, b) => (a.lotteryNumber || 0) - (b.lotteryNumber || 0))
+        : [];
+        
+    return (
+        <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md">
+            <h2 className="text-xl font-bold mb-4 text-slate-800 dark:text-slate-200">قرعه‌کشی و نوبت‌دهی</h2>
+            {!group.lotteryRun ? (
+                <div className="text-center">
+                    <p className="mb-4 text-slate-600 dark:text-slate-400">قرعه‌کشی هنوز انجام نشده است.</p>
+                    <button 
+                        onClick={runLottery}
+                        className="w-full py-3 bg-purple-600 text-white font-bold rounded-lg shadow-md hover:bg-purple-700 transition-colors"
+                    >
+                        اجرای قرعه‌کشی
+                    </button>
+                </div>
+            ) : (
+                <ol className="space-y-3">
+                    {sortedMembers.map(member => (
+                        <li key={member.id} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-700 rounded-md">
+                           <span className="font-semibold text-slate-700 dark:text-slate-200">{member.name}</span>
+                           <span className="bg-purple-500 text-white text-sm font-bold w-8 h-8 flex items-center justify-center rounded-full">{member.lotteryNumber}</span>
+                        </li>
+                    ))}
+                </ol>
+            )}
+        </div>
+    );
+};
+
+export default LotterySection;

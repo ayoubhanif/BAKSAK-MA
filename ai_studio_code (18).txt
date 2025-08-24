@@ -1,0 +1,54 @@
+import React, { useState, useEffect } from 'react';
+import { CalendarIcon } from './icons/CalendarIcon';
+
+const TodayDate: React.FC = () => {
+    const [dates, setDates] = useState({
+        shamsi: '',
+        qamari: '',
+        miladi: ''
+    });
+
+    useEffect(() => {
+        const today = new Date();
+        
+        const shamsiFormatter = new Intl.DateTimeFormat('fa-AF', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+        
+        const qamariFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-islamic-umalqura', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+
+        const miladiFormatter = new Intl.DateTimeFormat('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+
+        setDates({
+            shamsi: shamsiFormatter.format(today),
+            qamari: qamariFormatter.format(today),
+            miladi: miladiFormatter.format(today)
+        });
+
+    }, []);
+
+    if (!dates.shamsi) return <div className="w-[150px] h-[40px]"></div>;
+
+    return (
+        <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-colors">
+             <CalendarIcon className="w-6 h-6 text-slate-400 dark:text-slate-500" />
+             <div className="flex flex-col items-start">
+                 <span className="font-bold text-sm text-slate-700 dark:text-slate-300">{dates.shamsi}</span>
+                 <span className="mt-0.5">{dates.qamari}</span>
+                 <span className="mt-0.5">{dates.miladi}</span>
+             </div>
+        </div>
+    );
+};
+
+export default TodayDate;

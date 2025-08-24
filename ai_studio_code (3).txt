@@ -1,0 +1,22 @@
+export interface Member {
+  id: string;
+  name: string;
+  lotteryNumber: number | null;
+}
+
+export interface Payment {
+  memberId: string;
+  monthIndex: number; // 0-based index for the month
+  paid: boolean;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  shareAmount: number;
+  currency: string;
+  members: Member[];
+  payments: Payment[];
+  lotteryRun: boolean;
+  createdAt: string; // ISO string date
+}

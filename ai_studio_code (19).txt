@@ -1,0 +1,42 @@
+import React from 'react';
+
+interface AboutModalProps {
+    onClose: () => void;
+}
+
+const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
+    return (
+        <div className="fixed inset-0 bg-black bg-opacity-60 flex justify-center items-center z-50 p-4" onClick={onClose}>
+            <div className="bg-white dark:bg-slate-800 rounded-lg shadow-2xl p-6 w-full max-w-lg" onClick={e => e.stopPropagation()}>
+                <h2 className="text-2xl font-bold mb-4 text-slate-800 dark:text-slate-200">درباره «بکسک‌ما»</h2>
+                <div className="text-slate-600 dark:text-slate-300 space-y-4">
+                    <p>
+                        «بکسک‌ما» ابزاری ساده و امن برای مدیریت گروه‌های پس‌انداز دوره‌ای (صندوق خانگی) است.
+                    </p>
+                    <p className="font-bold text-purple-700 dark:text-purple-400">
+                        🔒 حریم خصوصی شما اولویت ماست!
+                    </p>
+                     <p>
+                        تمام اطلاعات گروه‌ها، اعضا و پرداخت‌های شما **فقط و فقط** در حافظه داخلی مرورگر شما (localStorage) ذخیره می‌شود. هیچ داده‌ای به هیچ سروری ارسال نمی‌شود.
+                    </p>
+                    <p className="font-bold text-yellow-700 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/50 p-3 rounded-md">
+                        ⚠️ مهم: حتماً از اطلاعات خود نسخه پشتیبان تهیه کنید!
+                    </p>
+                    <p>
+                        از آنجایی که اطلاعات روی دستگاه شما ذخیره می‌شود، با پاک کردن حافظه پنهان مرورگر یا استفاده از یک دستگاه جدید، اطلاعات شما از بین خواهد رفت. لطفاً به طور منظم از منوی صفحه اصلی، گزینه «گرفتن نسخه پشتیبان» را استفاده کنید تا یک فایل از اطلاعات خود داشته باشید.
+                    </p>
+                </div>
+                <div className="flex justify-end mt-6">
+                    <button 
+                        onClick={onClose} 
+                        className="py-2 px-6 bg-purple-600 text-white font-semibold rounded-md hover:bg-purple-700 transition-colors"
+                    >
+                        متوجه شدم
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default AboutModal;

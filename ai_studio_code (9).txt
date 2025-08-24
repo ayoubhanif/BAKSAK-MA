@@ -1,0 +1,181 @@
+import React, { useState, useRef } from 'react';
+import type { Group } from '../types';
+import { PlusIcon } from './icons/PlusIcon';
+import { FolderIcon } from './icons/FolderIcon';
+import { EllipsisVerticalIcon } from './icons/EllipsisVerticalIcon';
+import { ArrowDownTrayIcon } from './icons/ArrowDownTrayIcon';
+import { ArrowUpTrayIcon } from './icons/ArrowUpTrayIcon';
+import { ExclamationTriangleIcon } from './icons/ExclamationTriangleIcon';
+
+interface DashboardProps {
+    groups: Group[];
+    setGroups: React.Dispatch<React.SetStateAction<Group[]>>;
+    onSelectGroup: (groupId: string) => void;
+    onOpenCreateModal: () => void;
+}
+
+const Dashboard: React.FC<DashboardProps> = ({ groups, setGroups, onSelectGroup, onOpenCreateModal }) => {
+    const [isMenuOpen, setMenuOpen] = useState(false);
+    const importFileRef = useRef<HTMLInputElement>(null);
+
+    const getMonthsPassed = (startDate: string): number => {
+        const start = new Date(startDate);
+        const now = new Date();
+        if (start > now) return 0;
+        return (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+    };
+
+    const handleExport = () => {
+        const dataStr = JSON.stringify(groups, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(dataBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        const date = new Date().toISOString().split('T')[0];
+        link.download = `baksak-ma-backup-${date}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        setMenuOpen(false);
+    };
+
+    const handleImportClick = () => {
+        importFileRef.current?.click();
+        setMenuOpen(false);
+    };
+
+    const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const text = e.target?.result;
+                if (typeof text !== 'string') throw new Error("File content is not readable");
+                const importedGroups = JSON.parse(text);
+
+                if (!Array.isArray(importedGroups) || !importedGroups.every(g => g.id && g.name && Array.isArray(g.members))) {
+                     throw new Error("فایل پشتیبان معتبر نیست.");
+                }
+                
+                if (window.confirm("آیا مطمئن هستید؟ با وارد کردن اطلاعات، تمام داده‌های فعلی شما پاک خواهد شد.")) {
+                    setGroups(importedGroups);
+                    alert("اطلاعات با موفقیت بازیابی شد.");
+                }
+
+            } catch (error) {
+                console.error("Import failed:", error);
+                alert(`خطا در بازیابی اطلاعات: ${error instanceof Error ? error.message : 'فرمت فایل نامعتبر است.'}`);
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    };
+
+    return (
+        <div className="relative">
+            <div className="flex justify-between items-center mb-6">
+                 <h1 className="text-2xl md:text-3xl font-bold text-slate-800 dark:text-slate-200">گروه‌های من</h1>
+                 {groups.length > 0 && (
+                    <div className="relative">
+                        <button onClick={() => setMenuOpen(!isMenuOpen)} className="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700">
+                            <EllipsisVerticalIcon className="w-6 h-6 text-slate-600 dark:text-slate-400" />
+                        </button>
+                        {isMenuOpen && (
+                            <div className="absolute left-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-10">
+                                <div className="py-1">
+                                    <button onClick={handleExport} className="w-full text-right flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">
+                                        <ArrowDownTrayIcon className="w-5 h-5"/>
+                                        گرفتن نسخه پشتیبان
+                                    </button>
+                                    <button onClick={handleImportClick} className="w-full text-right flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">
+                                        <ArrowUpTrayIcon className="w-5 h-5" />
+                                        بازیابی اطلاعات
+                                    </button>
+                                    <input type="file" ref={importFileRef} onChange={handleImport} accept=".json" className="hidden" />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                 )}
+            </div>
+
+            {groups.length === 0 ? (
+                <div className="text-center py-20 bg-white dark:bg-slate-800 rounded-lg shadow-md flex flex-col items-center">
+                    <FolderIcon className="w-24 h-24 text-slate-300 dark:text-slate-600 mb-4" />
+                    <h2 className="text-xl font-semibold text-slate-600 dark:text-slate-300">هنوز گروهی نساخته‌اید!</h2>
+                    <p className="text-slate-500 dark:text-slate-400 mt-2">برای شروع، یک گروه جدید بسازید.</p>
+                    <button
+                        onClick={onOpenCreateModal}
+                        className="mt-6 inline-flex items-center gap-2 bg-purple-600 text-white font-semibold py-2 px-5 rounded-lg shadow-lg hover:bg-purple-700 transition-all duration-300 transform hover:scale-105"
+                    >
+                        <PlusIcon />
+                        ایجاد گروه جدید
+                    </button>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {groups.map(group => {
+                        const monthsPassed = getMonthsPassed(group.createdAt);
+                        const currentMonthNumber = Math.min(group.members.length, monthsPassed + 1);
+                        const progressPercentage = (currentMonthNumber / group.members.length) * 100;
+                        const nextRecipient = group.lotteryRun ? group.members.find(m => m.lotteryNumber === currentMonthNumber) : null;
+                            
+                        return (
+                            <div
+                                key={group.id}
+                                onClick={() => onSelectGroup(group.id)}
+                                className="bg-white dark:bg-slate-800 rounded-lg shadow-md p-6 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+                            >
+                                <div>
+                                    <h3 className="text-xl font-bold text-purple-700 dark:text-purple-400">{group.name}</h3>
+                                    <p className="text-slate-600 dark:text-slate-300 mt-2">
+                                        مبلغ سهم: {group.shareAmount.toLocaleString()} {group.currency}
+                                    </p>
+                                    <p className="text-slate-500 dark:text-slate-400 mt-1">{group.members.length} عضو</p>
+                                </div>
+                                <div className="mt-4">
+                                    <div className="flex justify-between items-center text-sm text-slate-500 dark:text-slate-400 mb-1">
+                                        <span>پیشرفت</span>
+                                        <span>ماه {currentMonthNumber} از {group.members.length}</span>
+                                    </div>
+                                    <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5">
+                                        <div className="bg-purple-600 h-2.5 rounded-full" style={{ width: `${progressPercentage}%` }}></div>
+                                    </div>
+                                    <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 text-sm">
+                                        {group.lotteryRun ? (
+                                             nextRecipient ? (
+                                                <>
+                                                    <span className="text-slate-500 dark:text-slate-400">نوبت این ماه: </span>
+                                                    <span className="font-bold text-slate-700 dark:text-slate-200">{nextRecipient.name}</span>
+                                                </>
+                                            ) : (
+                                                 <span className="text-slate-500 dark:text-slate-400">دوره به پایان رسیده است.</span>
+                                            )
+                                        ) : (
+                                            <div className="flex items-center gap-2 text-yellow-600 dark:text-yellow-400 font-semibold">
+                                                <ExclamationTriangleIcon className="w-5 h-5"/>
+                                                <span>نیاز به اجرای قرعه‌کشی</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )
+                    })}
+                </div>
+            )}
+             <button
+                onClick={onOpenCreateModal}
+                title="ایجاد گروه جدید"
+                className="fixed bottom-8 left-8 bg-purple-600 text-white w-16 h-16 rounded-full shadow-2xl flex items-center justify-center hover:bg-purple-700 transition-all duration-300 transform hover:scale-110"
+            >
+                <PlusIcon className="w-8 h-8"/>
+            </button>
+        </div>
+    );
+};
+
+export default Dashboard;

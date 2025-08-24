@@ -1,0 +1,130 @@
+import React, { useState } from 'react';
+import type { Group, Member, Payment } from '../types';
+import { CURRENCIES } from '../constants';
+import { TrashIcon } from './icons/TrashIcon';
+import { PlusIcon } from './icons/PlusIcon';
+
+interface CreateGroupModalProps {
+    onClose: () => void;
+    onAddGroup: (group: Group) => void;
+}
+
+const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ onClose, onAddGroup }) => {
+    const [name, setName] = useState('');
+    const [shareAmount, setShareAmount] = useState('');
+    const [currency, setCurrency] = useState(CURRENCIES[0].value);
+    const [members, setMembers] = useState(['', '']);
+    const [error, setError] = useState('');
+
+    const handleMemberChange = (index: number, value: string) => {
+        const newMembers = [...members];
+        newMembers[index] = value;
+        setMembers(newMembers);
+    };
+
+    const addMemberField = () => {
+        setMembers([...members, '']);
+    };
+
+    const removeMemberField = (index: number) => {
+        if (members.length > 2) {
+            const newMembers = members.filter((_, i) => i !== index);
+            setMembers(newMembers);
+        }
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+
+        if (!name.trim() || !shareAmount.trim() || members.some(m => !m.trim()) || members.length < 2) {
+            setError('لطفاً تمام فیلدها را پر کنید. حداقل ۲ عضو لازم است.');
+            return;
+        }
+
+        const amount = parseFloat(shareAmount);
+        if (isNaN(amount) || amount <= 0) {
+            setError('مبلغ سهم باید یک عدد مثبت باشد.');
+            return;
+        }
+        
+        const finalMembers: Member[] = members.map(memberName => ({
+            id: crypto.randomUUID(),
+            name: memberName.trim(),
+            lotteryNumber: null,
+        }));
+        
+        const initialPayments: Payment[] = [];
+        finalMembers.forEach(member => {
+            for (let i = 0; i < finalMembers.length; i++) {
+                initialPayments.push({
+                    memberId: member.id,
+                    monthIndex: i,
+                    paid: false
+                });
+            }
+        });
+
+        const newGroup: Group = {
+            id: crypto.randomUUID(),
+            name: name.trim(),
+            shareAmount: amount,
+            currency,
+            members: finalMembers,
+            payments: initialPayments,
+            lotteryRun: false,
+            createdAt: new Date().toISOString(),
+        };
+
+        onAddGroup(newGroup);
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black bg-opacity-60 flex justify-center items-center z-50 p-4" onClick={onClose}>
+            <div className="bg-white dark:bg-slate-800 rounded-lg shadow-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+                <h2 className="text-2xl font-bold mb-6 text-slate-800 dark:text-slate-200">ایجاد گروه جدید</h2>
+                {error && <p className="bg-red-100 text-red-700 p-3 rounded-md mb-4">{error}</p>}
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>
+                        <label htmlFor="group-name" className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">نام گروه</label>
+                        <input id="group-name" type="text" value={name} onChange={e => setName(e.target.value)} className="w-full p-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-md focus:ring-2 focus:ring-purple-500" />
+                    </div>
+                    <div className="flex gap-4">
+                        <div className="flex-grow">
+                            <label htmlFor="share-amount" className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">مبلغ سهم</label>
+                            <input id="share-amount" type="number" value={shareAmount} onChange={e => setShareAmount(e.target.value)} className="w-full p-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-md focus:ring-2 focus:ring-purple-500" />
+                        </div>
+                        <div>
+                            <label htmlFor="currency" className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">واحد پول</label>
+                            <select id="currency" value={currency} onChange={e => setCurrency(e.target.value)} className="w-full p-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-md focus:ring-2 focus:ring-purple-500">
+                                {CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 className="font-semibold mb-2 text-slate-700 dark:text-slate-300">اعضا</h3>
+                        <div className="space-y-2">
+                            {members.map((member, index) => (
+                                <div key={index} className="flex items-center gap-2">
+                                    <input type="text" value={member} onChange={e => handleMemberChange(index, e.target.value)} placeholder={`عضو ${index + 1}`} className="w-full p-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-md focus:ring-2 focus:ring-purple-500" />
+                                    <button type="button" onClick={() => removeMemberField(index)} disabled={members.length <= 2} className="p-2 text-red-500 disabled:text-slate-400 dark:disabled:text-slate-500 hover:text-red-700 disabled:cursor-not-allowed">
+                                        <TrashIcon />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                        <button type="button" onClick={addMemberField} className="mt-2 text-purple-600 dark:text-purple-400 font-semibold flex items-center gap-1 hover:text-purple-800 dark:hover:text-purple-300">
+                           <PlusIcon /> افزودن عضو
+                        </button>
+                    </div>
+                    <div className="flex justify-end gap-4 pt-4">
+                        <button type="button" onClick={onClose} className="py-2 px-4 bg-slate-200 dark:bg-slate-600 text-slate-800 dark:text-slate-200 rounded-md hover:bg-slate-300 dark:hover:bg-slate-500 transition-colors">انصراف</button>
+                        <button type="submit" className="py-2 px-6 bg-purple-600 text-white font-semibold rounded-md hover:bg-purple-700 transition-colors">ایجاد گروه</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+};
+
+export default CreateGroupModal;

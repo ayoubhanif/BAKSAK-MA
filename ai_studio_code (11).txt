@@ -1,0 +1,47 @@
+import React from 'react';
+import type { Group } from '../types';
+import GroupDetailHeader from './GroupDetailHeader';
+import LotterySection from './LotterySection';
+import PaymentTable from './PaymentTable';
+import AiSummary from './AiSummary';
+import { exportGroupToPDF } from '../services/pdfService';
+import MonthlySummary from './MonthlySummary';
+
+interface GroupDetailProps {
+    group: Group;
+    onUpdateGroup: (group: Group) => void;
+    onDeleteGroup: (groupId: string) => void;
+    onBack: () => void;
+}
+
+const GroupDetail: React.FC<GroupDetailProps> = ({ group, onUpdateGroup, onDeleteGroup, onBack }) => {
+    
+    const handleDelete = () => {
+        if (window.confirm(`آیا از حذف گروه «${group.name}» مطمئن هستید؟ این عمل غیرقابل بازگشت است.`)) {
+            onDeleteGroup(group.id);
+        }
+    };
+    
+    return (
+        <div className="space-y-8">
+            <GroupDetailHeader
+                group={group}
+                onBack={onBack}
+                onDelete={handleDelete}
+                onExportPDF={() => exportGroupToPDF(group)}
+            />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="lg:col-span-1 space-y-8">
+                   <LotterySection group={group} onUpdateGroup={onUpdateGroup} />
+                   <AiSummary group={group} />
+                </div>
+                <div className="lg:col-span-2 space-y-8">
+                    <MonthlySummary group={group} />
+                    <PaymentTable group={group} onUpdateGroup={onUpdateGroup} />
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default GroupDetail;

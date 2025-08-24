@@ -1,0 +1,106 @@
+import React, { useState } from 'react';
+import type { Group } from '../types';
+import { SparklesIcon } from './icons/SparklesIcon';
+import { GoogleGenAI } from '@google/genai';
+import { ExclamationTriangleIcon } from './icons/ExclamationTriangleIcon';
+
+interface AiSummaryProps {
+    group: Group;
+}
+
+const AiSummary: React.FC<AiSummaryProps> = ({ group }) => {
+    const [summary, setSummary] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState('');
+
+    const generateSummary = async () => {
+        setError('');
+        setSummary('');
+        setIsLoading(true);
+
+        if (!navigator.onLine) {
+            setError('برای استفاده از خلاصه‌ساز هوشمند، به اینترنت نیاز دارید.');
+            setIsLoading(false);
+            return;
+        }
+
+        const apiKey = typeof process !== 'undefined' ? process.env.API_KEY : '';
+        if (!apiKey) {
+            setError('کلید دسترسی به API تنظیم نشده است. این ویژگی در دسترس نیست.');
+            setIsLoading(false);
+            return;
+        }
+
+        try {
+            const ai = new GoogleGenAI({ apiKey });
+            const start = new Date(group.createdAt);
+            const now = new Date();
+            const currentMonthIndex = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+            const currentTurnMember = group.members.find(m => m.lotteryNumber === currentMonthIndex + 1);
+            const paidMembers = group.payments
+                .filter(p => p.monthIndex === currentMonthIndex && p.paid)
+                .map(p => group.members.find(m => m.id === p.memberId)?.name)
+                .filter(Boolean);
+            const unpaidMembers = group.members.filter(m => !paidMembers.includes(m.name));
+            const prompt = `
+                شما یک دستیار هوشمند و خوش‌برخورد برای اپلیکیشن مدیریت صندوق پس‌انداز «بکسک‌ما» هستید.
+                یک خلاصه وضعیت بسیار واضح، کاربردی و مختصر برای گروه زیر به زبان فارسی بنویسید.
+                از ایموجی‌های مرتبط برای جذاب‌تر شدن خلاصه استفاده کن. مهم‌ترین اطلاعات را در ابتدا بیاور.
+                اطلاعات گروه:
+                - نام گروه: ${group.name}
+                - مبلغ هر سهم: ${group.shareAmount.toLocaleString()} ${group.currency}
+                - ماه جاری: ${currentMonthIndex + 1} از ${group.members.length}
+                - 👤 نوبت دریافت پول در این ماه برای: ${currentTurnMember ? currentTurnMember.name : 'نامشخص (قرعه‌کشی انجام نشده)'}
+                - ✅ اعضایی که این ماه پرداخت کرده‌اند: ${paidMembers.length > 0 ? paidMembers.join('، ') : 'هنوز کسی پرداخت نکرده'}
+                - ❌ اعضایی که هنوز پرداخت نکرده‌اند: ${unpaidMembers.length > 0 ? unpaidMembers.map(m => m.name).join('، ') : 'همه پرداخت کرده‌اند!'}
+                خروجی تو باید مستقیماً یک متن خلاصه باشد.
+            `;
+
+            const response = await ai.models.generateContent({
+              model: 'gemini-2.5-flash',
+              contents: prompt
+            });
+            setSummary(response.text);
+
+        } catch (err) {
+            console.error(err);
+            setError('خطایی در ارتباط با سرویس هوش مصنوعی رخ داد. لطفاً بعداً تلاش کنید.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md">
+            <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-slate-800 dark:text-slate-200">
+                <SparklesIcon className="text-purple-500 dark:text-purple-400" />
+                خلاصه وضعیت هوشمند
+            </h2>
+            <div className="mb-4 p-3 bg-yellow-50 dark:bg-yellow-900/50 border-r-4 border-yellow-400 dark:border-yellow-500">
+                <div className="flex items-start gap-2">
+                    <ExclamationTriangleIcon className="w-6 h-6 text-yellow-500 dark:text-yellow-400 flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-yellow-800 dark:text-yellow-200">
+                        <strong>هشدار امنیتی:</strong> این ویژگی کلید API را در مرورگر کاربر استفاده می‌کند. برای استفاده عمومی، مراقب باشید کلید شما فاش نشود.
+                    </p>
+                </div>
+            </div>
+            <button
+                onClick={generateSummary}
+                disabled={isLoading}
+                className="w-full py-2 px-4 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-semibold rounded-lg shadow-md hover:from-purple-600 hover:to-indigo-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+                {isLoading ? 'در حال تولید...' : 'تولید خلاصه'}
+            </button>
+            {error && <p className="mt-4 text-sm bg-red-100 text-red-700 p-3 rounded-md">{error}</p>}
+            {isLoading && (
+                 <div className="mt-4 text-center text-slate-500 dark:text-slate-400">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500 mx-auto"></div>
+                    <p className="mt-2">لطفاً صبر کنید...</p>
+                 </div>
+            )}
+            {summary && <p className="mt-4 text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-700 p-4 rounded-md whitespace-pre-wrap">{summary}</p>}
+        </div>
+    );
+};
+
+export default AiSummary;
